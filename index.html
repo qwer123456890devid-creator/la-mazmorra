@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La Mazmorra — 800 pisos · 3D en vivo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="game">
+  <canvas id="view" width="960" height="600" aria-label="La Mazmorra, vista en primera persona"></canvas>
+  <div id="hud">
+    <div class="top-left">
+      <div id="floorLabel">PISO 1 / 800</div>
+      <div id="statsLabel">Bajas 0 · 00:00</div>
+    </div>
+    <div class="top-center">
+      <div class="objective-row">
+        <span class="obj-tag">SELLOS</span>
+        <span id="wingChip" class="wing-chip"></span>
+        <span id="sequence"></span>
+        <span id="guardianChip" class="guardian-chip">Guardián</span>
+        <span id="diffChip" class="diff-chip">EXTREMA</span>
+        <span id="onlineChip" class="online-chip" style="display:none"></span>
+      </div>
+    </div>
+    <div id="leechBanner" class="leech-banner">SANGUIJUELA ADHERIDA · DRENA 25 % DE TU VIDA MÁXIMA POR SEGUNDO</div>
+    <div id="toast" class="toast"></div>
+    <div id="hint" class="hint"></div>
+    <div id="heroCards" class="hero-cards" aria-label="Héroes"></div>
+  </div>
+  <div id="demoBar" class="demo-bar" aria-live="polite">
+    <div class="demo-pill"><span class="demo-dot"></span><span class="demo-label">VIENDO</span><span id="demoText">el bot juega</span></div>
+    <button id="btnTakeControl" class="light small" type="button">✋ Tomar el control</button>
+  </div>
+</div>
+
+<!-- Pantalla de inicio -->
+<div id="startScreen" class="overlay on">
+  <div class="menu">
+    <header id="pageHeader" class="page-header">
+      <div class="ph-brand"><span class="ph-mark">☠</span> LA MAZMORRA <span class="ph-pill">3D en vivo · online gratis</span></div>
+      <div class="kicker">Fantasía oscura · 3D en vivo · Prototipo jugable</div>
+      <h1>LA MAZMORRA</h1>
+      <p class="tagline">Bajo la fortaleza: <b>800 pisos</b>, cada uno con <b>40 alas</b> (~5 horas), su secuencia de sellos, su guardián y su brujo malvado. <b>3 héroes por partida</b> (3 jugadores). Siempre se empieza por el piso 1.</p>
+    </header>
+    <div class="chips">
+      <span>800 pisos procedurales con puzzles · siempre desde el piso 1</span>
+      <span>3 héroes distintos por partida (eliges cuál de los 4 queda fuera) · 3 jugadores</span>
+      <span>Todos los pisos: 40 alas · ~5 horas cada uno</span>
+      <span>Extrema (la más fácil): todos caen en 2 golpes</span>
+      <span>Extra Extrema: 10.000 de Vida y te matan de un golpe</span>
+      <span>Sanguijuela: −25 % de Vida máxima por segundo · en Extra Extrema mata al instante</span>
+      <span>Si miras la demo, los bots son genios; si juegas tú, tus bots aliados son idiotas</span>
+      <span>2.º jugador en la misma pantalla</span>
+    </div>
+    <div class="opts-row">
+      <div class="opt-group">
+        <span class="opt-label">Dificultad</span>
+        <button class="diff-btn" type="button" data-diff="extrema">Extrema (la más fácil)</button>
+        <button class="diff-btn" type="button" data-diff="extra">Extra Extrema</button>
+      </div>
+      <div class="opt-group party-group">
+        <span class="opt-label">3 héroes por partida · queda fuera:</span>
+        <button class="party-btn" type="button" data-exclude="0">Guerrero</button>
+        <button class="party-btn" type="button" data-exclude="1">Mago</button>
+        <button class="party-btn" type="button" data-exclude="2">Macumbero</button>
+        <button class="party-btn" type="button" data-exclude="3">Guardia</button>
+      </div>
+      <div class="opt-group">
+        <label class="opt-label" for="selBots">Bots aliados (idiotas)</label>
+        <select id="selBots"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select>
+      </div>
+      <div class="opt-group">
+        <label class="chk"><input type="checkbox" id="chkCoop"> 2.º jugador (misma pantalla)</label>
+      </div>
+    </div>
+    <div id="diffDesc" class="diff-desc"></div>
+    <div id="onlinePanel" class="online-panel">
+      <div class="online-head"><span class="online-dot"></span><b>Jugar con amigos por Internet</b><span class="online-free">gratis · sin instalar · hasta 3 jugadores</span></div>
+      <div class="online-row">
+        <input id="txtPlayerName" class="net-input" type="text" maxlength="14" placeholder="Tu nombre" autocomplete="off" aria-label="Tu nombre">
+        <button id="btnCreateRoom" class="online-btn" type="button">➕ Crear sala</button>
+        <span class="online-or">o</span>
+        <input id="txtRoomCode" class="net-input code" type="text" maxlength="5" placeholder="CÓDIGO" autocomplete="off" spellcheck="false" aria-label="Código de sala">
+        <button id="btnJoinRoom" class="online-btn" type="button">Unirse por código</button>
+      </div>
+      <div id="netStatus" class="net-status">Crea una sala y comparte su código de 5 letras: tus amigos entran desde esta misma página, escriben el código y pulsan «Unirse por código». El anfitrión elige arriba la dificultad y los 3 héroes. Siempre se empieza por el piso 1 (40 alas).</div>
+    </div>
+    <div class="menu-actions">
+      <button id="btnPlay" class="primary big">▶ Jugar desde el piso 1</button>
+      <button id="btnWatch" class="watch big" type="button">👁 Ver cómo juega (demo automática)</button>
+      <button id="btnHelpToggle" class="ghost">Ver controles</button>
+    </div>
+    <div id="helpBox" class="help-box">
+      <div class="help-col">
+        <h3>Movimiento y ataque</h3>
+        <ul>
+          <li><b>W A S D</b> moverse · <b>ratón</b> mirar · <b>flechas ← →</b> girar</li>
+          <li><b>Clic izquierdo / Espacio</b>: ataque básico (gratis)</li>
+          <li><b>Clic derecho / G</b>: habilidad secundaria</li>
+          <li><b>F</b>: habilidad de clase · <b>E</b>: interactuar con puzzles</li>
+          <li><b>1 2 3</b>: cambiar de héroe (solo hay 3 por partida) · <b>P</b>: pausa</li>
+          <li>Si el ratón no se captura: <b>mantén pulsado y arrastra</b> para girar, o usa <b>← →</b></li>
+          <li><b>¿No quieres moverte?</b> Pulsa <b>Ver cómo juega</b>: el bot baja la mazmorra solo y puedes tomar el control cuando quieras</li>
+        </ul>
+      </div>
+      <div class="help-col">
+        <h3>Las cuatro clases (juegan 3)</h3>
+        <ul>
+          <li><b>Guerrero (O, 34 Vida, Furia):</b> espada. Espadazo, Rompeguardia y Grito de guerra. Rompe grietas con E.</li>
+          <li><b>Mago (A, 20 Vida, Maná):</b> proyectiles y Bola de fuego. F: Sutura arcana (cura 6 y levanta Derribados). Lee runas con E.</li>
+          <li><b>Macumbero (B, 24 Vida, Almas):</b> daga, Muñeco de paja (clic der.), Mal de ojo (F) y Espíritu guardián (R). No cura. Lee altares de huesos con E.</li>
+          <li><b>Guardia Imperial (AB, 30 Vida, Órdenes):</b> arcabuz, Descarga y Marcar objetivo (F). Abre puertas imperiales con E.</li>
+          <li>En cada partida eliges <b>3 de las 4 clases</b>: la clase que queda fuera no aparece en los sellos de ese piso.</li>
+        </ul>
+      </div>
+      <div class="help-col">
+        <h3>Cómo se juega cada piso</h3>
+        <ul>
+          <li>Arriba verás el <b>ala actual</b> y su <b>secuencia de glifos</b>. Busca las estaciones con ese glifo y actívalas <b>en orden</b> con la clase correcta (E). Si te equivocas, la secuencia se reinicia.</li>
+          <li>Cuando estén todos los sellos del ala y caiga su guardián, la <b>compuerta cede</b> (o la escalera, en el ala final). <b>Todos los pisos tienen 40 alas</b> (~5 horas cada piso): 40 mini-mazmorras encadenadas.</li>
+          <li><b>Dificultad:</b> solo hay <b>Extrema</b> (la más fácil: todos caen en 2 golpes) y <b>Extra Extrema</b> (enemigos con 10.000 de Vida; cualquier golpe o sanguijuela te mata de un solo toque).</li>
+          <li>Marca a un enemigo (Mal de ojo o Marcar objetivo): su <b>próximo golpe cuenta doble</b> y cae de un solo ataque.</li>
+          <li>Si un héroe cae Derribado, el Mago puede levantarlo con Sutura arcana (F); si el Mago está Derribado, cámbiale a otro héroe y reanímalo con E. Si caen los tres, se acaba la partida.</li>
+          <li><b>Bots aliados (0–2):</b> cuando juegas tú son <b>idiotas</b>: reaccionan tarde, apuntan fatal, se distraen y tardan mucho en resolver su sello. En <b>Ver cómo juega</b> (la demo) los bots son <b>genios</b> y juegan solos.</li>
+          <li><b>2.º jugador (misma pantalla):</b> lleva al 2.º héroe del grupo (por defecto el Mago) con <b>,</b> ataque · <b>.</b> secundaria · <b>/</b> habilidad · <b>;</b> interactuar; el 1.er jugador mueve al escuadrón.</li>
+          <li><b>Online con amigos (por Internet):</b> uno crea la sala y comparte el código; cada amigo abre esta web, lo escribe y pulsa «Unirse por código». Cada jugador lleva un héroe del grupo (huecos libres = bots idiotas). El anfitrión manda la partida: todos veis la misma mazmorra, enemigos y sellos. Haz clic en la vista para capturar el ratón.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="footnote">Semilla = número de piso: el mismo piso genera siempre la misma mazmorra. <b>Siempre se empieza por el piso 1.</b> <b>Todos los pisos tienen 40 alas</b> y están pensados para durar <b>~5 horas estrictas</b> (7,5 min por ala). Solo existe <b>Extrema</b> (la más fácil) y <b>Extra Extrema</b> (enemigos de 10.000 de Vida que matan de un golpe). <b>Ver cómo juega</b> es una demo interna acelerada en la <b>dificultad que tengas elegida</b>: en Extrema el bot genio la completa; en Extra Extrema juega con las reglas reales (10.000 de Vida, derribo de un solo golpe) y cae al primer toque. Al pulsar <b>Tomar el control</b> se carga el piso completo de 40 alas y empiezas a jugar tú, en esa misma dificultad.</p>
+  </div>
+</div>
+
+<!-- Lobby online -->
+<div id="lobbyScreen" class="overlay">
+  <div class="panel lobby-panel">
+    <div class="kicker">Sala online · multijugador por Internet</div>
+    <h2>SALA <span id="lobbyCode" class="lobby-code">-----</span></h2>
+    <div class="lobby-meta"><span id="lobbyRole">Conectando…</span> · <span>Dificultad: <b id="lobbyDiff">Extrema</b></span> · <span>Empieza en el piso 1</span></div>
+    <div class="lobby-diff-row">
+      <span class="opt-label">Dificultad de la sala (la elige el anfitrión antes de empezar):</span>
+      <button class="lobby-diff-btn" type="button" data-lobby-diff="extrema">Extrema (la más fácil)</button>
+      <button class="lobby-diff-btn" type="button" data-lobby-diff="extra">Extra Extrema</button>
+    </div>
+    <p class="lobby-help">Comparte este código con tus amigos: abren esta misma página (o el enlace <code>?sala=CÓDIGO</code>), escriben el código y pulsan <b>Unirse por código</b>.</p>
+    <div id="lobbyWarn" class="warn-banner" style="display:none">⚠ AVISO · EXTRA EXTREMA: cualquier golpe te mata de un solo toque (y la sanguijuela adherida, al instante). Los enemigos tienen 10.000 de Vida.</div>
+    <ol id="lobbyPlayers" class="lobby-players"></ol>
+    <div id="lobbyStatus" class="lobby-status"></div>
+    <p id="lobbyNote" class="lobby-note"></p>
+    <div class="panel-actions">
+      <button id="btnLobbyStart" class="primary" type="button">▶ Empezar partida (piso 1)</button>
+      <button id="btnCopyCode" class="light" type="button">📋 Copiar código</button>
+      <button id="btnLobbyLeave" class="ghost" type="button">Salir de la sala</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pausa -->
+<div id="pauseScreen" class="overlay">
+  <div class="panel">
+    <div class="kicker">La antorcha sigue encendida</div>
+    <h2>PAUSA</h2>
+    <p>El ratón está libre. Pulsa <b>Seguir</b> o <b>P</b> para volver a la mazmorra.</p>
+    <div id="pauseWarn" class="warn-banner" style="display:none">⚠ AVISO · EXTRA EXTREMA: cualquier golpe te mata de un solo toque (y la sanguijuela adherida, al instante). Los enemigos tienen 10.000 de Vida.</div>
+    <div class="opts-row pause-opts">
+      <div class="opt-group">
+        <span class="opt-label">Dificultad</span>
+        <button class="diff-btn" type="button" data-diff="extrema">Extrema</button>
+        <button class="diff-btn" type="button" data-diff="extra">Extra Extrema</button>
+      </div>
+      <div class="opt-group">
+        <label class="opt-label" for="selBotsPause">Bots aliados (idiotas)</label>
+        <select id="selBotsPause"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select>
+      </div>
+      <div class="opt-group">
+        <label class="chk"><input type="checkbox" id="chkCoopPause"> 2.º jugador (misma pantalla)</label>
+      </div>
+    </div>
+    <div class="panel-actions">
+      <button id="btnPauseResume" class="primary">Seguir jugando</button>
+      <button id="btnPauseDemo" class="watch" type="button">👁 Ver cómo juega (demo)</button>
+      <button id="btnPauseRestart" class="light">Reiniciar piso</button>
+      <button id="btnPauseMenu" class="ghost">Volver al título</button>
+    </div>
+  </div>
+</div>
+
+<!-- Piso completado -->
+<div id="floorScreen" class="overlay">
+  <div class="panel">
+    <div class="kicker">La escalera cede</div>
+    <h2 id="floorTitle">PISO SELLADO</h2>
+    <p id="floorStats"></p>
+    <div class="panel-actions">
+      <button id="btnNextFloor" class="primary">Bajar al siguiente piso</button>
+      <button id="btnFloorMenu" class="ghost">Volver al título</button>
+    </div>
+  </div>
+</div>
+
+<!-- Derrota -->
+<div id="defeatScreen" class="overlay">
+  <div class="panel danger">
+    <div class="kicker">La Mazmorra se cierra</div>
+    <h2>DERROTA</h2>
+    <p>Los tres héroes han caído. La Mazmorra no devuelve lo que no ha terminado de digerir.</p>
+    <p id="defeatStats" class="small"></p>
+    <div class="panel-actions">
+      <button id="btnRetry" class="primary">Reintentar este piso</button>
+      <button id="btnDefeatMenu" class="ghost">Volver al título</button>
+    </div>
+  </div>
+</div>
+
+<!-- Victoria -->
+<div id="victoryScreen" class="overlay">
+  <div class="panel gold">
+    <div class="kicker">800 pisos · 800 sellos</div>
+    <h2>HAS SALIDO DE LA MAZMORRA</h2>
+    <p>El Usurpador ha caído y la última escalera se abre al aire de la noche. Nadie sabe quién eres, pero los huesos lo recordarán.</p>
+    <p id="victoryStats" class="small"></p>
+    <div class="panel-actions">
+      <button id="btnVictoryAgain" class="primary">Volver a empezar desde el piso 1</button>
+      <button id="btnVictoryMenu" class="ghost">Volver al título</button>
+    </div>
+  </div>
+</div>
+
+<pre id="testOut"></pre>
+
+<script src="config.js"></script>
+<script src="engine.js"></script>
+<script src="core.js"></script>
+<script src="combat.js"></script>
+<script src="auto.js"></script>
+<script src="net.js"></script>
+<script src="main.js"></script>
+<script src="tests.js"></script>
+</body>
+</html>
